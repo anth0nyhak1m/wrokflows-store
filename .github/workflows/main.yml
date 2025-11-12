@@ -1,0 +1,38 @@
+# .github/workflows/mirror-ai-reviewer.yml
+name: Mirror ai-reviewer
+on:
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone external repo as a mirror
+        run: |
+          set -e
+          EXTERNAL_REPO_URL="https://github.com/agencyenterprise/ai-reviewer.git"
+          rm -rf repo-mirror
+          git clone --mirror "$EXTERNAL_REPO_URL" repo-mirror
+
+      - name: Remove workflow files
+        run: |
+          set -e
+          cd repo-mirror
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          pip install git-filter-repo
+          git filter-repo --path .github/workflows --invert-paths --force
+
+      - name: Push to target repo
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          cd repo-mirror
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/anth0nyhak1m/mirror-ai-reviewer.git"
+          git push --mirror --force
